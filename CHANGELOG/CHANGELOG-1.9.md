@@ -1,4 +1,6 @@
 - [How to try](#how-to-try)
+- [v1.9.18](#v1918)
+  - [Fixes](#fixes)
 - [v1.9.17](#v1917)
   - [Fixes](#fixes)
 - [v1.9.16](#v1916)
@@ -6,6 +8,11 @@
 - [v1.9.0](#v170-rc1)
   - [Features](#features)
   - [Fixes](#fixes)
+
+# v1.9.18
+
+## Fixes
+* [#1827](https://github.com/Azure/application-gateway-kubernetes-ingress/pull/1827) Update the Azure Linux distroless base image to 3.0.20261128 (OpenSSL 3.3.7-9: CVE-2026-107493, CVE-2026-107496, CVE-2026-88822, CVE-2026-88823, CVE-2026-95692).
 
 # v1.9.17
 

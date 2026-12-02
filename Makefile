@@ -17,7 +17,7 @@ GARCH ?= arm64
 
 GO_VERSION ?= 1.27.4
 BUILD_BASE_IMAGE ?= golang:$(GO_VERSION)-bookworm
-BINARY_BASE_IMAGE ?= mcr.microsoft.com/azurelinux/distroless/base:3.0.20261116
+BINARY_BASE_IMAGE ?= mcr.microsoft.com/azurelinux/distroless/base:3.0.20261128
 
 REPO ?= appgwreg.azurecr.io
 IMAGE_NAME = public/azure-application-gateway/kubernetes-ingress-staging
