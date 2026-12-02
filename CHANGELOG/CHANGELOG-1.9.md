@@ -1,9 +1,16 @@
 - [How to try](#how-to-try)
+- [v1.9.17](#v1917)
+  - [Fixes](#fixes)
 - [v1.9.16](#v1916)
   - [Fixes](#fixes)
 - [v1.9.0](#v170-rc1)
   - [Features](#features)
   - [Fixes](#fixes)
+
+# v1.9.17
+
+## Fixes
+* [#1825](https://github.com/Azure/application-gateway-kubernetes-ingress/pull/1825) Update Go to 1.27.4 (CVE-2026-97054), `golang.org/x/crypto` to v0.58.1-0.20261009181718-2f1f834330b2 (GO-2026-5932), and the Azure Linux distroless base image to 3.0.20261116.
 
 # v1.9.16
 
