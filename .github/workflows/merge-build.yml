@@ -20,14 +20,14 @@ jobs:
     timeout-minutes: 30
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Set up Go workspace
       run: |
         shopt -s extglob
         shopt -s dotglob
       shell: bash
     - name: Install Helm
-      uses: azure/setup-helm@v4.2.0
+      uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       with:
         version: v3.11.0
     - name: Get Go version from Makefile
@@ -38,7 +38,7 @@ jobs:
         echo "version=$GO_VERSION" >> "$GITHUB_OUTPUT"
 
     - name: Set up Go
-      uses: actions/setup-go@v5.0.1
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version: "${{ steps.go-version.outputs.version }}"
     - name: Go and Helm lint check
@@ -51,13 +51,13 @@ jobs:
       run: make unittest
     - name: Publish test results
       if: always()
-      uses: actions/upload-artifact@v4.3.3
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: test-results
         path: ${{ github.workspace }}/**/report.xml
     - name: Publish code coverage results
       if: always()
-      uses: actions/upload-artifact@v4.3.3
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: code-coverage
         path: coverage.xml
