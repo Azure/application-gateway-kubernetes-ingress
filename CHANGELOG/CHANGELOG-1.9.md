@@ -1,7 +1,28 @@
 - [How to try](#how-to-try)
+- [v1.9.18](#v1918)
+  - [Fixes](#fixes)
+- [v1.9.17](#v1917)
+  - [Fixes](#fixes)
+- [v1.9.16](#v1916)
+  - [Fixes](#fixes)
 - [v1.9.0](#v170-rc1)
   - [Features](#features)
   - [Fixes](#fixes)
+
+# v1.9.18
+
+## Fixes
+* [#1827](https://github.com/Azure/application-gateway-kubernetes-ingress/pull/1827) Update Go to 1.27.5 (security fixes to `encoding/json`, `mime`, `mime/multipart` and `net/http`), `github.com/go-openapi/swag` to v0.27.3 (CVE-2026-93450), `golang.org/x/net` to v0.64.0 (CVE-2026-97044, CVE-2026-97047), and the Azure Linux distroless base image to 3.0.20261128 (OpenSSL 3.3.7-9: CVE-2026-107493, CVE-2026-107496, CVE-2026-88822, CVE-2026-88823, CVE-2026-95692).
+
+# v1.9.17
+
+## Fixes
+* [#1825](https://github.com/Azure/application-gateway-kubernetes-ingress/pull/1825) Update Go to 1.27.4 (CVE-2026-97054), `golang.org/x/crypto` to v0.58.1-0.20261009181718-2f1f834330b2 (GO-2026-5932), and the Azure Linux distroless base image to 3.0.20261116.
+
+# v1.9.16
+
+## Fixes
+* [#1820](https://github.com/Azure/application-gateway-kubernetes-ingress/pull/1820) Update `golang.org/x/net` to v0.62.0.
 
 # v1.9.0
 
@@ -36,4 +57,3 @@ helm upgrade \
   --reuse-values
   --version 1.9.0
 ```
-
