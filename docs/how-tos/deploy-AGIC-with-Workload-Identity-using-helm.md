@@ -81,9 +81,13 @@ Choose a chart version that includes the AGIC features you need. If you're using
 export AGIC_CHART_VERSION="<chart-version>"
 helm install ingress-azure \
   -f helm-config.yaml \
+  --set-string appgw.applicationGatewayID="${APP_GW_ID}" \
+  --set rbac.enabled=true \
   oci://mcr.microsoft.com/azure-application-gateway/charts/ingress-azure \
   --version "${AGIC_CHART_VERSION}"
 ```
+
+`rbac.enabled=true` creates the Kubernetes roles AGIC needs to watch cluster resources. Leave it out only if you grant those permissions to the AGIC service account another way.
 
 ## Identity bindings
 

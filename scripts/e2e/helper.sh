@@ -111,6 +111,9 @@ function ValidateIdentityBindingIdentity() {
         echo "identityClientId doesn't match the client ID of the identity in identityResourceId" >&2
         return 1
     fi
+
+    # The binding lookup and the RBAC rule compare client IDs exactly, so use the form Azure returns.
+    identityClientId="${resolvedClientId,,}"
 }
 
 # SetupIdentityBinding binds the AGIC identity to the cluster with an AKS identity binding and allows the
