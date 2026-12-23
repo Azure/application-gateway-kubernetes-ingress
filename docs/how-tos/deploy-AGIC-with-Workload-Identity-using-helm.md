@@ -91,7 +91,7 @@ helm install ingress-azure \
 
 ## Identity bindings
 
-Use a chart whose AGIC image supports [AKS identity bindings](https://learn.microsoft.com/azure/aks/identity-bindings-concepts). The chart does not create the binding or grant access to it.
+Use AGIC and chart version 1.9.19 or later, which support [AKS identity bindings](https://learn.microsoft.com/azure/aks/identity-bindings-concepts). Earlier versions ignore the identity binding proxy and fail to authenticate. The chart does not create the binding or grant access to it.
 
 1. Follow the [AKS setup instructions](https://learn.microsoft.com/azure/aks/identity-bindings) to bind the user-assigned managed identity to the cluster and authorize the AGIC service account to use it. For the release in step 10, the service account is `ingress-azure` in the `default` namespace. Adjust the RBAC subject if you change the release name or namespace.
 2. In step 8, use the bound identity's client ID and add the pod annotation to `helm-config.yaml`:

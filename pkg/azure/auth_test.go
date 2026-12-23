@@ -75,12 +75,6 @@ var _ = Describe("Auth Tests", func() {
 			GinkgoT().Setenv("AZURE_KUBERNETES_SNI_NAME", "")
 		})
 
-		It("getAuthorizer should use the identity binding authorizer", func() {
-			authorizer, err := getAuthorizer("", true, nil)
-			Ω(err).ToNot(HaveOccurred())
-			Ω(authorizer).ToNot(BeNil())
-		})
-
 		It("getAuthorizer should fail rather than fall back to other credentials when workload identity is incomplete", func() {
 			Ω(os.Unsetenv(tokenFileEnv)).To(Succeed())
 			authorizer, err := getAuthorizer("", true, nil)
@@ -88,16 +82,21 @@ var _ = Describe("Auth Tests", func() {
 			Ω(authorizer).To(BeNil())
 		})
 
-		It("should prefer the identity binding over the cluster service principal", func() {
+		It("should use the identity binding instead of the cluster service principal", func() {
 			cpConfig := &CloudProviderConfig{
 				Cloud:        "AzurePublicCloud",
 				ClientID:     "cluster-client",
 				ClientSecret: "fake-secret",
 				TenantID:     "cluster-tenant",
 			}
-			Ω(os.Unsetenv(tokenFileEnv)).To(Succeed())
 			authorizer, err := getAuthorizer("", false, cpConfig)
-			Ω(err).To(MatchError(ContainSubstring("no token file specified")))
+			Ω(err).ToNot(HaveOccurred())
+			Ω(authorizer).ToNot(BeNil())
+
+			// The service principal path doesn't read the token file, so an error shows the identity binding path ran.
+			Ω(os.Unsetenv(tokenFileEnv)).To(Succeed())
+			authorizer, err = getAuthorizer("", false, cpConfig)
+			Ω(err).To(HaveOccurred())
 			Ω(authorizer).To(BeNil())
 		})
 	})

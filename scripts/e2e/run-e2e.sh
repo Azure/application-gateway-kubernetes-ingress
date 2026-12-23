@@ -29,7 +29,7 @@ InstallAGICWithIdentityBinding
 # Keep the exit status, because the report check below doesn't catch panics or timeouts.
 identityBindingTestsFailed=false
 go test -v -timeout 240m -tags e2eidentitybinding ./... || identityBindingTestsFailed=true
-mv ./cmd/runner/report.xml report.e2eidentitybinding.xml
+mv ./cmd/runner/report.xml report.e2eidentitybinding.xml || true
 
 if [[ "${identityBindingTestsFailed}" == "true" ]]; then
     echo "The identity binding tests failed"

@@ -149,8 +149,20 @@ function SetupIdentityBinding() {
 
     kubectl create namespace agic || true
 
-    # Matches the service account name the chart generates for the agic-${version} release.
-    serviceAccountName=$(echo "agic-${version}-sa-ingress-azure" | cut -c1-63 | sed 's/-$//')
+    # Get the service account name from the chart so it matches what InstallAGIC creates.
+    helm repo add staging https://appgwingress.blob.core.windows.net/ingress-azure-helm-package-staging/
+    helm repo update
+    serviceAccountName=$(helm template agic-${version} staging/ingress-azure \
+        -f ./helm-config-with-prohibited-rules.yaml \
+        --set appgw.applicationGatewayID=${applicationGatewayId} \
+        --set armAuth.type=workloadIdentity \
+        --set armAuth.identityClientID=${identityClientId} \
+        --show-only templates/serviceaccount.yaml \
+        --version ${version} | awk '/^  name: /{print $2; exit}')
+    if [[ -z "${serviceAccountName}" ]]; then
+        echo "Couldn't get the AGIC service account name from the chart"
+        exit 1
+    fi
 
     kubectl apply -f - <<EOF
 apiVersion: rbac.authorization.k8s.io/v1
