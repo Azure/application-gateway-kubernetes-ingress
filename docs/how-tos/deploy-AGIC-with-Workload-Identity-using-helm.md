@@ -27,6 +27,8 @@ az identity create --name "${USER_ASSIGNED_IDENTITY_NAME}" --resource-group "${R
 
 ## 3. Export the oidcIssuerProfile.issuerUrl
 
+If you're using [AKS identity bindings](#identity-bindings), skip steps 3 and 4. AKS manages the federated identity credential for the binding.
+
 ```bash
 export AKS_OIDC_ISSUER="$(az aks show -n myAKSCluster -g "${RESOURCE_GROUP}" --query "oidcIssuerProfile.issuerUrl" -otsv)"
 ```
@@ -73,9 +75,34 @@ az aks get-credentials -g "${RESOURCE_GROUP}" -n myAKSCluster
 
 ## 10. Install the helm chart
 
+Choose a chart version that includes the AGIC features you need. If you're using identity bindings, complete the [additional setup](#identity-bindings) before installing.
+
 ```bash
+export AGIC_CHART_VERSION="<chart-version>"
 helm install ingress-azure \
   -f helm-config.yaml \
+  --set-string appgw.applicationGatewayID="${APP_GW_ID}" \
+  --set rbac.enabled=true \
   oci://mcr.microsoft.com/azure-application-gateway/charts/ingress-azure \
-  --version 1.7.5
+  --version "${AGIC_CHART_VERSION}"
 ```
+
+`rbac.enabled=true` creates the Kubernetes roles AGIC needs to watch cluster resources. Leave it out only if you grant those permissions to the AGIC service account another way.
+
+## Identity bindings
+
+Use AGIC and chart version 1.9.19 or later, which support [AKS identity bindings](https://learn.microsoft.com/azure/aks/identity-bindings-concepts). Earlier versions ignore the identity binding proxy and fail to authenticate. The chart does not create the binding or grant access to it.
+
+1. Follow the [AKS setup instructions](https://learn.microsoft.com/azure/aks/identity-bindings) to bind the user-assigned managed identity to the cluster and authorize the AGIC service account to use it. For the release in step 10, the service account is `ingress-azure` in the `default` namespace. Adjust the RBAC subject if you change the release name or namespace.
+2. In step 8, use the bound identity's client ID and add the pod annotation to `helm-config.yaml`:
+
+   ```yaml
+   armAuth:
+     type: workloadIdentity
+     identityClientID: <managed-identity-client-id>
+   kubernetes:
+     podAnnotations:
+       azure.workload.identity/use-identity-binding: "true"
+   ```
+
+After installation, the workload identity webhook sets `AZURE_KUBERNETES_TOKEN_PROXY` on the AGIC pod. When that variable is set, AGIC uses the identity binding proxy and does not fall back to other credentials such as the node's managed identity.
