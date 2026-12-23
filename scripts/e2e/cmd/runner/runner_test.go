@@ -3,7 +3,8 @@
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // --------------------------------------------------------------------------------------------
 
-// +build e2e e2eingressclass
+//go:build e2e || e2eingressclass || e2eidentitybinding
+// +build e2e e2eingressclass e2eidentitybinding
 
 package runner
 

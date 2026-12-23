@@ -237,6 +237,75 @@ func deleteAGICPod(clientset *clientset.Clientset) error {
 		})
 }
 
+func listAGICPods(clientset *clientset.Clientset) ([]v1.Pod, error) {
+	pods, err := clientset.CoreV1().Pods(AGICNamespace).List(context.TODO(), metav1.ListOptions{
+		LabelSelector: "app=ingress-azure",
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return pods.Items, nil
+}
+
+// waitForNewAGICPodReady waits for a ready AGIC pod that isn't one of the given pods.
+func waitForNewAGICPodReady(clientset *clientset.Clientset, oldPods []v1.Pod) (*v1.Pod, error) {
+	oldPodUIDs := make(map[string]bool, len(oldPods))
+	for _, pod := range oldPods {
+		oldPodUIDs[string(pod.UID)] = true
+	}
+
+	for i := 1; i <= 60; i++ {
+		pods, err := listAGICPods(clientset)
+		if err != nil {
+			return nil, err
+		}
+
+		for j := range pods {
+			pod := &pods[j]
+			if !oldPodUIDs[string(pod.UID)] && pod.DeletionTimestamp == nil && isPodReady(pod) {
+				return pod, nil
+			}
+		}
+
+		klog.Warning("waitForNewAGICPodReady: trying again...", i)
+		time.Sleep(5 * time.Second)
+	}
+
+	return nil, errors.New("timed out waiting for a new AGIC pod to be ready")
+}
+
+func isPodReady(pod *v1.Pod) bool {
+	for _, condition := range pod.Status.Conditions {
+		if condition.Type == v1.PodReady {
+			return condition.Status == v1.ConditionTrue
+		}
+	}
+
+	return false
+}
+
+func getContainerEnvValue(pod *v1.Pod, name string) string {
+	for _, container := range pod.Spec.Containers {
+		for _, env := range container.Env {
+			if env.Name == name {
+				return env.Value
+			}
+		}
+	}
+
+	return ""
+}
+
+func getPodLogs(clientset *clientset.Clientset, pod *v1.Pod) (string, error) {
+	logs, err := clientset.CoreV1().Pods(pod.Namespace).GetLogs(pod.Name, &v1.PodLogOptions{}).DoRaw(context.TODO())
+	if err != nil {
+		return "", fmt.Errorf("getting logs for pod %s/%s: %w", pod.Namespace, pod.Name, err)
+	}
+
+	return string(logs), nil
+}
+
 func deleteAADPodIdentityPods(clientset *clientset.Clientset) error {
 	// k delete -n default pods -l app=mic
 	err := clientset.CoreV1().Pods("default").DeleteCollection(

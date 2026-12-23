@@ -34,9 +34,19 @@ export version="<agic-version>"
 export applicationGatewayId="<resource-id>"
 export identityResourceId="<agic-identity-resource-id>"
 export identityClientId="<agic-identity-client-id>"
+export aksResourceGroup="<aks-resource-group>"
+export aksClusterName="<aks-cluster-name>"
 
-./scripts/e2e/run-e2e.sh
+(cd scripts/e2e && ./run-e2e.sh)
 ```
+
+Use a single kubeconfig file (default: `$HOME/.kube/config`) and unset `HELM_KUBECONTEXT` and `HELM_KUBEAPISERVER`. Before changing the gateway or cluster, the script checks that the current context's API server matches the public or private FQDN of the specified AKS cluster in the active Azure subscription.
+
+### Identity bindings
+
+`run-e2e.sh` also tests AGIC with an [AKS identity binding](https://learn.microsoft.com/azure/aks/identity-bindings-concepts). This needs a cluster with the OIDC issuer and workload identity enabled, and the `aks-preview` Azure CLI extension, which provides `az aks identity-binding`. The script checks for the extension before it changes anything.
+
+The `e2e` and `e2eingressclass` tests use standard workload identity. After they run, the script binds the AGIC identity to the cluster if it isn't already bound, allows the AGIC service account to use it, and reinstalls AGIC with the `azure.workload.identity/use-identity-binding` pod annotation. It then runs the tests with the `e2eidentitybinding` build tag, which check that AGIC gets its tokens through the identity binding.
 
 ## Testing Tips
 
