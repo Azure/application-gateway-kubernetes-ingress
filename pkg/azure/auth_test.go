@@ -56,4 +56,49 @@ var _ = Describe("Auth Tests", func() {
 		})
 	})
 
+	When("the pod uses an AKS identity binding", func() {
+		const tokenProxyEnv = "AZURE_KUBERNETES_TOKEN_PROXY"
+		const tokenFileEnv = "AZURE_FEDERATED_TOKEN_FILE"
+
+		BeforeEach(func() {
+			tokenFile, err := os.CreateTemp("", "azure-identity-token")
+			Ω(err).ToNot(HaveOccurred())
+			Ω(tokenFile.Close()).To(Succeed())
+			DeferCleanup(os.Remove, tokenFile.Name())
+
+			GinkgoT().Setenv(auth.ClientID, "guid1")
+			GinkgoT().Setenv(auth.TenantID, "guid2")
+			GinkgoT().Setenv(tokenFileEnv, tokenFile.Name())
+			GinkgoT().Setenv(tokenProxyEnv, "https://identity-binding-proxy.example")
+			GinkgoT().Setenv("AZURE_KUBERNETES_CA_FILE", "")
+			GinkgoT().Setenv("AZURE_KUBERNETES_CA_DATA", "")
+			GinkgoT().Setenv("AZURE_KUBERNETES_SNI_NAME", "")
+		})
+
+		It("getAuthorizer should fail rather than fall back to other credentials when workload identity is incomplete", func() {
+			Ω(os.Unsetenv(tokenFileEnv)).To(Succeed())
+			authorizer, err := getAuthorizer("", true, nil)
+			Ω(err).To(HaveOccurred())
+			Ω(authorizer).To(BeNil())
+		})
+
+		It("should use the identity binding instead of the cluster service principal", func() {
+			cpConfig := &CloudProviderConfig{
+				Cloud:        "AzurePublicCloud",
+				ClientID:     "cluster-client",
+				ClientSecret: "fake-secret",
+				TenantID:     "cluster-tenant",
+			}
+			authorizer, err := getAuthorizer("", false, cpConfig)
+			Ω(err).ToNot(HaveOccurred())
+			Ω(authorizer).ToNot(BeNil())
+
+			// The service principal path doesn't read the token file, so an error shows the identity binding path ran.
+			Ω(os.Unsetenv(tokenFileEnv)).To(Succeed())
+			authorizer, err = getAuthorizer("", false, cpConfig)
+			Ω(err).To(HaveOccurred())
+			Ω(authorizer).To(BeNil())
+		})
+	})
+
 })

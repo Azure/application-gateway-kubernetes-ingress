@@ -36,11 +36,17 @@ func GetAuthorizerWithRetry(authLocation string, useManagedidentity bool, cpConf
 func getAuthorizer(authLocation string, useManagedidentity bool, cpConfig *CloudProviderConfig) (autorest.Authorizer, error) {
 	// Authorizer logic:
 	// 1. If a file location is provided, use file for authorizer.
-	// 2. If cloud provider is accessible and user didn't enable managed identity, then use cloud provider client id/secret.
-	// 3. Fallback is Default Azure Credentials which will try multiple credentials providers like MSI and Workload identity.
+	// 2. If the pod uses an AKS identity binding, use workload identity through the identity binding token proxy.
+	// 3. If cloud provider is accessible and user didn't enable managed identity, then use cloud provider client id/secret.
+	// 4. Fallback is Default Azure Credentials which will try multiple credentials providers like MSI and Workload identity.
 	if authLocation != "" {
 		klog.V(1).Infof("Creating authorizer from file referenced by environment variable: %s", authLocation)
 		return auth.NewAuthorizerFromFile(n.DefaultBaseURI)
+	}
+
+	if defaultazurecredential.UsesIdentityBinding() {
+		klog.V(1).Info("Creating authorizer using workload identity with an AKS identity binding")
+		return defaultazurecredential.NewIdentityBindingAuthorizer()
 	}
 
 	if !useManagedidentity && cpConfig != nil {
