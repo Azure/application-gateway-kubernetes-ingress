@@ -962,9 +962,13 @@ func (c *Context) IsIngressClass(ing *networking.Ingress) bool {
 	if c.ingressClassResourceEnabled {
 		// if IngressClassName in ingress that compare it with the controller type
 		if ing.Spec.IngressClassName != nil {
+			// Only AGIC's own IngressClass resource can match, so skip the lookup for any other name.
+			// Looking it up would query the API server on every evaluation for a class that does not exist.
+			if *ing.Spec.IngressClassName != c.ingressClassResourceName {
+				return false
+			}
 			ingressClass := c.getIngressClassResource(*ing.Spec.IngressClassName)
-			return ingressClass != nil && ingressClass.Spec.Controller == c.ingressClassControllerName &&
-				c.ingressClassResourceName == *ing.Spec.IngressClassName
+			return ingressClass != nil && ingressClass.Spec.Controller == c.ingressClassControllerName
 		}
 
 		// if IngressClassName is nil, then match if AGIC is default ingress
