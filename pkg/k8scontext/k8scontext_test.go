@@ -662,6 +662,23 @@ var _ = ginkgo.Describe("K8scontext", func() {
 			Expect(testIngresses[0]).To(Equal(ingress), "Expected to retrieve the same ingress that we inserted, but it seems we found the following ingress: %v", testIngresses[0])
 		})
 
+		ginkgo.It("should not look up an IngressClass that AGIC does not own", func() {
+			runErr := ctxt.Run(stopChannel, true, environment.GetFakeEnv())
+			Expect(runErr).ToNot(HaveOccurred())
+
+			// an ingress for a class that does not exist in the cluster, e.g. no nginx controller installed
+			ingressForMissingClass := tests.GetVerySimpleIngress()
+			ingressForMissingClass.Spec.IngressClassName = to.StringPtr("nginx")
+			delete(ingressForMissingClass.Annotations, annotations.IngressClassKey)
+
+			fakeClient := k8sClient.(*testclient.Clientset)
+			fakeClient.ClearActions()
+			Expect(ctxt.IsIngressClass(ingressForMissingClass)).To(BeFalse(), "Expected ingress to not match ingress class")
+			for _, action := range fakeClient.Actions() {
+				Expect(action.Matches("get", "ingressclasses")).To(BeFalse(), "Expected no IngressClass lookup for a class AGIC does not own, got %v", action)
+			}
+		})
+
 		ginkgo.It("should match ingress without ingressClass if AGIC is marked as default", func() {
 			// add another ingress that doesn't match the expected ingress class
 			ingressWithoutIngressClass := tests.NewIngressTestFixture(ingressNS, "other-ingress")
